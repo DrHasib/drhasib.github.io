@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Daily Tracker (Dr Hasib)</title>
+<style>
+:root{--blue:#1a73e8;--bg:#f5f7fb;--card:#fff;--text:#1f2430;--muted:#6b7385;--line:#e3e7ef;--green:#1e9e63;--red:#d93025}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;font-size:16px}
+body{min-height:100vh}
+.hidden{display:none!important}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+/* login */
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#login img{width:84px;height:84px;border-radius:20px;margin-bottom:16px}
+#login h1{margin:0 0 6px;font-size:24px}
+#login p{margin:0 0 26px;color:var(--muted)}
+.gbtn{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d0d5e0;border-radius:12px;padding:13px 20px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.gbtn svg{width:22px;height:22px}
+#loginErr{margin-top:18px;color:var(--red);font-size:14px;max-width:340px;line-height:1.5;word-break:break-word}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;display:flex;align-items:center;gap:10px}
+.top .title{flex:1;font-size:19px;font-weight:600}
+#sync{font-size:12px;opacity:.9;white-space:nowrap}
+.iconbtn{background:none;border:0;color:#fff;font-size:24px;line-height:1;width:38px;height:38px;border-radius:50%}
+.iconbtn:active{background:rgba(255,255,255,.2)}
+.menu{position:absolute;right:10px;top:calc(100% - 4px);background:#fff;color:var(--text);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.2);min-width:200px;overflow:hidden;z-index:30}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.menu button:last-child{border-bottom:0}
+.menu .who{padding:10px 16px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);word-break:break-all}
+.menu .danger{color:var(--red)}
+
+/* tabs */
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:15;display:flex;background:#fff;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;padding:13px 4px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+main{padding:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);max-width:640px;margin:0 auto}
+.datebar{font-size:20px;font-weight:700;margin:2px 0 12px}
+.row-actions{display:flex;gap:8px;margin-bottom:12px}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:600;background:var(--blue);color:#fff}
+.btn.light{background:#e8effd;color:var(--blue)}
+.btn.red{background:var(--red)}
+.btn.gray{background:#e6e9f1;color:var(--text)}
+.btn.block{width:100%}
+.btn.sm{padding:9px 14px;font-size:14px}
+
+/* habits */
+.habit{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:13px 10px 13px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(20,30,60,.07);position:relative;transition:transform .15s,background .2s}
+.habit.dragging{transition:none;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.chk{width:28px;height:28px;border-radius:8px;border:2px solid #aab3c5;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px}
+.habit .info{flex:1;min-width:0;cursor:pointer;padding:4px 0}
+.habit .name{font-size:16px;word-break:break-word}
+.habit .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.habit.done{background:#eceff4}
+.habit.done .name{color:#7b8394}
+.habit.done .chk{background:#8fa0b8;border-color:#8fa0b8}
+.grab{touch-action:none;user-select:none;-webkit-user-select:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#9aa3b5;font-size:22px;cursor:grab;flex:none}
+.empty{text-align:center;color:var(--muted);padding:34px 12px;line-height:1.6}
+
+/* add/delete pages */
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,30,60,.07)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+input[type=text],select{width:100%;padding:13px;border:1px solid #cfd5e2;border-radius:10px;font-size:16px;background:#fff;color:var(--text);font-family:inherit}
+.fld{margin-bottom:12px}
+.added{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.added:last-child{border-bottom:0}
+.pill{font-size:12px;background:#e8effd;color:var(--blue);border-radius:20px;padding:3px 10px;white-space:nowrap;align-self:center}
+h2{font-size:17px;margin:4px 0 12px}
+.hrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 12px 12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(20,30,60,.07)}
+.hrow .info{flex:1;min-width:0}
+.hrow.click{cursor:pointer}
+
+/* calendar */
+.cal-top{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:6px}
+.cal-top select{width:auto;padding:8px 10px;font-size:15px}
+.cal-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-title b{font-size:19px}
+.cal-title button{width:44px;height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:0 1px 3px rgba(20,30,60,.1);font-size:20px;color:var(--text)}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow div{text-align:center;font-size:12px;color:var(--muted);padding:6px 0;font-weight:600}
+.day{aspect-ratio:1/1.15;border:0;background:var(--card);border-radius:10px;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text);padding:0;position:relative}
+.day.empty{background:none;box-shadow:none}
+.day.today{outline:2px solid var(--blue);outline-offset:-2px;font-weight:700}
+.day .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.day.fill{background:var(--green);color:#fff;font-weight:700}
+.day.static{cursor:default}
+.note{margin:14px 0 4px;padding:12px 14px;background:#e9f7ef;border-radius:12px;font-weight:600;color:#14744a;text-align:center;line-height:1.5}
+.back{background:none;border:0;color:var(--blue);font-weight:600;padding:6px 0;margin-bottom:6px}
+.drow{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:8px}
+.drow .ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;flex:none}
+.drow .ic.y{background:var(--green)}
+.drow .ic.n{background:#c4cad6}
+.drow.no{color:var(--muted)}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:100}
+#modal .box{background:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%}
+#modal p{margin:0 0 18px;line-height:1.5}
+#modal .acts{display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <img src="icons/icon-192.png" alt="">
+  <h1>Daily Tracker</h1>
+  <p>Dr Hasib</p>
+  <button class="gbtn" data-act="login">
+    <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+    Sign in with Google
+  </button>
+  <div id="loginErr"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="title" id="title">Daily Tracker</div>
+    <span id="sync"></span>
+    <button class="iconbtn" id="menuBtn" data-act="menu" aria-label="Menu">⋮</button>
+    <div class="menu hidden" id="menu"></div>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-act="tab" data-tab="daily">Daily Habit</button>
+    <button data-act="tab" data-tab="bydate">History (By Date)</button>
+    <button data-act="tab" data-tab="byhabit">History (By Habit)</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<div id="modal" class="hidden"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot,
+  setDoc, deleteDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const FREQ = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+const WEEK_START = 6; // সপ্তাহ কোন দিন শুরু: 0=রবি, 1=সোম, ... 6=শনি
+const pad = (n) => (n < 10 ? '0' + n : '' + n);
+const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = (s) => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const today = () => fmt(new Date());
+function weekKey(s) { const d = parse(s); d.setDate(d.getDate() - ((d.getDay() - WEEK_START + 7) % 7)); return fmt(d); }
+function periodKey(s, f) { return f === 'weekly' ? weekKey(s) : f === 'monthly' ? s.slice(0, 7) : s; }
+function longDate(s) { return parse(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+
+/* ---------- firebase ---------- */
+const configMissing = !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE');
+let auth, db;
+if (!configMissing) {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+}
+
+/* ---------- state ---------- */
+let user = null, habits = [], logs = {}, unsubs = [];
+let pendingWrites = false, loaded = false;
+let tab = 'daily', mode = 'main';          // mode: main | add | delete
+let cal = { y: new Date().getFullYear(), m: new Date().getMonth() };
+let selDate = null, selHabit = null, addedNow = [], drag = null, lastToday = today();
+
+const habitsCol = () => collection(db, 'users', user.uid, 'habits');
+const habitRef = (id) => doc(db, 'users', user.uid, 'habits', id);
+const logRef = (d) => doc(db, 'users', user.uid, 'logs', d);
+const logErr = (e) => console.error('write error', e);
+
+function marksInPeriod(h, date) {
+  const f = h.freq || 'daily', pk = periodKey(date, f);
+  return Object.keys(logs).filter((k) => periodKey(k, f) === pk && logs[k] && logs[k][h.id]).sort();
+}
+const markedOn = (h, date) => !!(logs[date] && logs[date][h.id]);
+
+/* ---------- actions ---------- */
+function toggleHabit(id) {
+  const h = habits.find((x) => x.id === id); if (!h) return;
+  const t = today(), ms = marksInPeriod(h, t);
+  if (ms.length) {
+    const b = writeBatch(db);
+    ms.forEach((k) => b.set(logRef(k), { done: { [id]: deleteField() } }, { merge: true }));
+    b.commit().catch(logErr);
+  } else {
+    setDoc(logRef(t), { done: { [id]: true } }, { merge: true }).catch(logErr);
+  }
+}
+function addHabit(name, freq) {
+  name = name.trim(); if (!name) return false;
+  const order = habits.reduce((m, h) => Math.max(m, h.order || 0), 0) + 1;
+  const ref = doc(habitsCol());
+  setDoc(ref, { name, freq, order, createdAt: today() }).catch(logErr);
+  addedNow.push({ name, freq });
+  return true;
+}
+function removeHabit(id) { deleteDoc(habitRef(id)).catch(logErr); }
+function saveOrder(from, to) {
+  const ids = habits.map((h) => h.id);
+  const [m] = ids.splice(from, 1); ids.splice(to, 0, m);
+  const b = writeBatch(db);
+  ids.forEach((id, i) => b.set(habitRef(id), { order: i + 1 }, { merge: true }));
+  b.commit().catch(logErr);
+  // স্ক্রিনে সাথে সাথে নতুন ক্রম দেখানোর জন্য
+  habits = ids.map((id, i) => ({ ...habits.find((h) => h.id === id), order: i + 1 }));
+}
+
+/* ---------- calendar ---------- */
+function calendarHTML(cellFn, clickable) {
+  const { y, m } = cal, first = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate(), t = today();
+  const cy = new Date().getFullYear(); let years = [];
+  for (let i = cy - 6; i <= cy + 2; i++) years.push(i);
+  if (!years.includes(y)) years.push(y);
+  years.sort((a, b) => a - b);
+  let h = `<div class="cal-top"><label class="f" style="margin:0">Year</label><select id="yearSel">` +
+    years.map((v) => `<option value="${v}" ${v === y ? 'selected' : ''}>${v}</option>`).join('') + `</select></div>`;
+  h += `<div class="cal-title"><button data-act="prevM" aria-label="Previous month">◀</button><b>${MONTHS[m]} ${y}</b><button data-act="nextM" aria-label="Next month">▶</button></div>`;
+  h += `<div class="dow">${DOW.map((d) => `<div>${d}</div>`).join('')}</div><div class="grid">`;
+  for (let i = 0; i < first; i++) h += `<div class="day empty"></div>`;
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${y}-${pad(m + 1)}-${pad(d)}`, c = cellFn(ds);
+    const cls = 'day' + (ds === t ? ' today' : '') + (c === 'fill' ? ' fill' : '') + (clickable ? '' : ' static');
+    h += `<button class="${cls}" ${clickable ? `data-act="pickDate" data-date="${ds}"` : 'tabindex="-1"'}>${d}${c === 'dot' ? '<span class="dot"></span>' : ''}</button>`;
+  }
+  return h + `</div>`;
+}
+
+/* ---------- views ---------- */
+function viewDaily() {
+  const t = today();
+  let h = `<div class="datebar">Today ${parse(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</div>`;
+  h += `<div class="row-actions"><button class="btn light sm" data-act="goAdd">＋ Add habit</button></div>`;
+  if (!loaded) return h + `<div class="empty">Loading…</div>`;
+  if (!habits.length) return h + `<div class="empty">No habits yet.<br>Tap <b>＋ Add habit</b> to start.</div>`;
+  h += `<div id="habitList">`;
+  habits.forEach((x) => {
+    const ms = marksInPeriod(x, t), done = ms.length > 0, f = x.freq || 'daily';
+    let meta = FREQ[f];
+    if (done && f !== 'daily' && ms[0] !== t) meta += ` • done on ${parse(ms[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+    h += `<div class="habit${done ? ' done' : ''}" data-id="${esc(x.id)}">
+      <div class="chk" data-act="toggle" data-id="${esc(x.id)}">${done ? '✓' : ''}</div>
+      <div class="info" data-act="toggle" data-id="${esc(x.id)}"><div class="name">${esc(x.name)}</div><div class="meta">${meta}</div></div>
+      <div class="grab" title="Drag to reorder">≡</div></div>`;
+  });
+  return h + `</div>`;
+}
+
+function viewAdd() {
+  let h = `<div class="card"><div class="fld"><label class="f">Habit name</label><input type="text" id="newName" placeholder="e.g. Morning walk" autocomplete="off"></div>
+    <div class="fld"><label class="f">How often?</label><select id="newFreq"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+    <button class="btn block" data-act="doAdd">Add</button></div>`;
+  if (addedNow.length) {
+    h += `<div class="card"><b>Added just now</b>` + addedNow.map((a) => `<div class="added"><span>${esc(a.name)}</span><span class="pill">${FREQ[a.freq]}</span></div>`).join('') + `</div>`;
+  }
+  return h + `<button class="btn gray block" data-act="doneMode">Done adding</button>`;
+}
+
+function viewDelete() {
+  let h = habits.length ? '' : `<div class="empty">No habits to delete.</div>`;
+  habits.forEach((x) => {
+    h += `<div class="hrow"><div class="info"><div class="name">${esc(x.name)}</div><div class="meta" style="font-size:12px;color:var(--muted)">${FREQ[x.freq || 'daily']}</div></div>
+      <button class="btn red sm" data-act="askDel" data-id="${esc(x.id)}">Delete</button></div>`;
+  });
+  return h + `<button class="btn gray block" style="margin-top:8px" data-act="doneMode">Done deleting</button>`;
+}
+
+function viewByDate() {
+  if (selDate) {
+    const t = today(), list = habits.filter((x) => (x.createdAt || '0000') <= selDate);
+    let h = `<button class="back" data-act="backCal">← Back to calendar</button><h2>${longDate(selDate)}</h2>`;
+    if (selDate > t) return h + `<div class="empty">This date has not come yet.</div>`;
+    if (!list.length) return h + `<div class="empty">No habit data found for this date.</div>`;
+    list.forEach((x) => {
+      const ok = markedOn(x, selDate);
+      h += `<div class="drow${ok ? '' : ' no'}"><div class="ic ${ok ? 'y' : 'n'}">${ok ? '✓' : '✕'}</div><div style="flex:1"><div>${esc(x.name)}</div><div style="font-size:12px;color:var(--muted)">${FREQ[x.freq || 'daily']}</div></div></div>`;
+    });
+    return h;
+  }
+  const ids = habits.map((x) => x.id);
+  return calendarHTML((ds) => (logs[ds] && ids.some((id) => logs[ds][id]) ? 'dot' : null), true);
+}
+
+function viewByHabit() {
+  if (selHabit) {
+    const x = habits.find((q) => q.id === selHabit);
+    if (!x) { selHabit = null; return viewByHabit(); }
+    const prefix = `${cal.y}-${pad(cal.m + 1)}-`;
+    const count = Object.keys(logs).filter((k) => k.startsWith(prefix) && logs[k] && logs[k][x.id]).length;
+    return `<button class="back" data-act="backList">← All habits</button><h2>${esc(x.name)} <span class="pill">${FREQ[x.freq || 'daily']}</span></h2>` +
+      calendarHTML((ds) => (markedOn(x, ds) ? 'fill' : null), false) +
+      `<div class="note">In this month You Maintained this habit total ${count} days.</div>`;
+  }
+  if (!habits.length) return `<div class="empty">No habits yet.</div>`;
+  return `<h2>Choose a habit</h2>` + habits.map((x) =>
+    `<div class="hrow click" data-act="pickHabit" data-id="${esc(x.id)}"><div class="info"><div class="name">${esc(x.name)}</div><div style="font-size:12px;color:var(--muted)">${FREQ[x.freq || 'daily']}</div></div><span style="color:var(--muted)">›</span></div>`).join('');
+}
+
+function renderMenu() {
+  $('#menu').innerHTML = `<div class="who">${esc(user.email || user.displayName || '')}</div>
+    <button data-act="goAdd">＋ Add habit</button><button data-act="goDelete">🗑 Delete habit</button><button class="danger" data-act="logout">Sign out</button>`;
+}
+
+function render() {
+  if (drag || !user) return;
+  const main = mode === 'main';
+  $('#title').textContent = mode === 'add' ? 'Add Habits' : mode === 'delete' ? 'Delete Habits' : 'Daily Tracker';
+  $('#tabs').classList.toggle('hidden', !main);
+  $('#menuBtn').classList.toggle('hidden', !main);
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const v = $('#view');
+  // লেখার ঘর খোলা থাকলে সেটা ধরে রাখি (সিঙ্কের সময় লেখা হারিয়ে না যায়)
+  if (mode === 'add' && document.getElementById('newName')) { updateSync(); return; }
+  v.innerHTML = mode === 'add' ? viewAdd() : mode === 'delete' ? viewDelete()
+    : tab === 'daily' ? viewDaily() : tab === 'bydate' ? viewByDate() : viewByHabit();
+  updateSync();
+}
+
+function updateSync() {
+  const el = $('#sync');
+  el.textContent = !navigator.onLine ? '● Offline' : pendingWrites ? '↻ Syncing…' : '● Synced';
+}
+
+function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="box">${html}</div>`; m.classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const menu = $('#menu');
+  if (!e.target.closest('#menu') && !e.target.closest('#menuBtn')) menu.classList.add('hidden');
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'menu') { renderMenu(); menu.classList.toggle('hidden'); return; }
+  menu.classList.add('hidden');
+  switch (a) {
+    case 'login': return login();
+    case 'logout': return doLogout();
+    case 'tab': tab = t.dataset.tab; selDate = null; selHabit = null; cal = { y: new Date().getFullYear(), m: new Date().getMonth() }; break;
+    case 'toggle': return toggleHabit(t.dataset.id);
+    case 'goAdd': mode = 'add'; addedNow = []; break;
+    case 'goDelete': mode = 'delete'; break;
+    case 'doneMode': mode = 'main'; tab = 'daily'; break;
+    case 'doAdd': {
+      const n = $('#newName'), f = $('#newFreq');
+      if (addHabit(n.value, f.value)) { n.value = ''; mode = 'add'; $('#view').innerHTML = viewAdd(); $('#newName').focus(); }
+      return;
+    }
+    case 'askDel': {
+      const h = habits.find((x) => x.id === t.dataset.id); if (!h) return;
+      modal(`<p>Delete <b>${esc(h.name)}</b>?<br>This habit will be removed from all your devices.</p>
+        <div class="acts"><button class="btn gray sm" data-act="cancel">Cancel</button><button class="btn red sm" data-act="confirmDel" data-id="${esc(h.id)}">Delete</button></div>`);
+      return;
+    }
+    case 'cancel': return closeModal();
+    case 'confirmDel': removeHabit(t.dataset.id); closeModal(); return;
+    case 'prevM': cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } break;
+    case 'nextM': cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } break;
+    case 'pickDate': selDate = t.dataset.date; break;
+    case 'backCal': selDate = null; break;
+    case 'pickHabit': selHabit = t.dataset.id; break;
+    case 'backList': selHabit = null; break;
+    default: return;
+  }
+  render();
+  window.scrollTo(0, 0);
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'yearSel') { cal.y = Number(e.target.value); render(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'newName') { e.preventDefault(); document.querySelector('[data-act="doAdd"]').click(); }
+});
+
+/* drag & drop (grab handle) */
+document.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.grab'); if (!g) return;
+  e.preventDefault();
+  const rows = [...document.querySelectorAll('#habitList .habit')], row = g.closest('.habit'), idx = rows.indexOf(row);
+  if (idx < 0) return;
+  const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : row.offsetHeight + 8;
+  drag = { idx, rows, startY: e.clientY, step, to: idx };
+  row.classList.add('dragging');
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  const { idx, rows, step } = drag, dy = e.clientY - drag.startY;
+  const to = Math.max(0, Math.min(rows.length - 1, Math.round(idx + dy / step)));
+  drag.to = to;
+  rows[idx].style.transform = `translateY(${dy}px)`;
+  rows.forEach((r, i) => {
+    if (i === idx) return;
+    let s = 0;
+    if (idx < to && i > idx && i <= to) s = -step;
+    if (idx > to && i < idx && i >= to) s = step;
+    r.style.transform = s ? `translateY(${s}px)` : '';
+  });
+}, { passive: false });
+function endDrag() {
+  if (!drag) return;
+  const { idx, to } = drag; drag = null;
+  if (idx !== to) saveOrder(idx, to);
+  render();
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+window.addEventListener('online', updateSync);
+window.addEventListener('offline', updateSync);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && today() !== lastToday) { lastToday = today(); render(); }
+});
+setInterval(() => { if (today() !== lastToday) { lastToday = today(); render(); } }, 60000);
+
+/* ---------- auth ---------- */
+function showLoginErr(msg) { $('#loginErr').textContent = msg; }
+async function login() {
+  showLoginErr('');
+  const p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) {
+    const redirectCodes = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'];
+    if (redirectCodes.includes(e.code)) { try { await signInWithRedirect(auth, p); } catch (e2) { showLoginErr('Sign-in failed: ' + (e2.code || e2.message)); } }
+    else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') showLoginErr('Sign-in failed: ' + (e.code || e.message));
+  }
+}
+function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
+async function doLogout() { stopListeners(); habits = []; logs = {}; try { await signOut(auth); } catch (e) { logErr(e); } }
+
+function startListeners() {
+  let hMeta = false, lMeta = false;
+  unsubs.push(onSnapshot(habitsCol(), { includeMetadataChanges: true }, (snap) => {
+    if (drag) return;
+    habits = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.createdAt).localeCompare(String(b.createdAt)));
+    loaded = true; hMeta = snap.metadata.hasPendingWrites; pendingWrites = hMeta || lMeta; render();
+  }, logErr));
+  unsubs.push(onSnapshot(collection(db, 'users', user.uid, 'logs'), { includeMetadataChanges: true }, (snap) => {
+    const o = {}; snap.docs.forEach((d) => { o[d.id] = d.data().done || {}; });
+    logs = o; lMeta = snap.metadata.hasPendingWrites; pendingWrites = hMeta || lMeta; render();
+  }, logErr));
+}
+
+function boot() {
+  if (configMissing) {
+    $('#login').classList.remove('hidden');
+    showLoginErr('Setup incomplete: firebase-config.js এ Firebase এর তথ্য বসানো হয়নি।');
+    return;
+  }
+  getRedirectResult(auth).catch((e) => showLoginErr('Sign-in failed: ' + (e.code || e.message)));
+  onAuthStateChanged(auth, (u) => {
+    stopListeners();
+    user = u;
+    if (u) {
+      $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+      mode = 'main'; tab = 'daily'; selDate = null; selHabit = null; loaded = false;
+      startListeners(); render();
+    } else {
+      $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+    }
+  });
+}
+boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
